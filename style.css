@@ -427,6 +427,53 @@ input::placeholder {
   margin: 8px auto 0;
 }
 
+/* Who comes along, up in the corner of the start screen, and the code for it. */
+.ready.panel {
+  position: relative;
+}
+.panel > button.corner {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.corner .figure {
+  width: auto;
+  height: 30px;
+}
+.code.short input {
+  max-width: 210px;
+  font-size: 24px;
+}
+.code.short .row + .error {
+  margin: 6px 0;
+}
+/* Like the picture in a chest, beside the text. */
+.panel.here {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+}
+.here .portrait {
+  width: 192px;
+  height: 192px;
+}
+.here .portrait.scene {
+  width: 256px;
+  height: 256px;
+}
+.here h1 {
+  margin-bottom: 14px;
+}
+
 /* Made for phones: on the first screen. */
 .panel p.mobile {
   display: flex;
@@ -521,7 +568,8 @@ input::placeholder {
   }
 }
 
-/* A portrait is 64 pixels wide: only use whole multiples of that. */
+/* A portrait is 64 pixels wide: only use whole multiples of that. One that is a
+   whole picture has 128, and a frame of its own. */
 .portrait {
   display: block;
   box-sizing: content-box;
@@ -531,6 +579,11 @@ input::placeholder {
   outline: 3px solid var(--ink);
   background: #a9d3dc;
   image-rendering: pixelated;
+}
+.portrait.scene {
+  border-color: transparent;
+  outline: 0;
+  background: none;
 }
 .figure {
   width: 48px;
@@ -782,6 +835,10 @@ input::placeholder {
 @media (max-height: 340px) {
   .stack {
     gap: 8px;
+  }
+  .here .portrait.scene {
+    width: 192px;
+    height: 192px;
   }
 }
 
