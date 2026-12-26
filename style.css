@@ -1,0 +1,795 @@
+:root {
+  --ink: #1d1b2a;
+  --night: #1b1d3a;
+  --cream: #fff6e0;
+  --shade: #e8d9b5;
+  --red: #c93a36;
+  --red-dark: #8f2430;
+  --gold: #ffd166;
+  --green: #2f7d4f;
+  --safe-l: max(16px, env(safe-area-inset-left));
+  --safe-r: max(16px, env(safe-area-inset-right));
+  --safe-t: max(10px, env(safe-area-inset-top));
+  --safe-b: max(12px, env(safe-area-inset-bottom));
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--ink);
+  font: 17px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---- the game */
+
+.view,
+.surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.surface {
+  touch-action: none;
+}
+
+.touch,
+.menu-button {
+  display: none;
+}
+.has-touch.in-game .touch {
+  display: block;
+}
+.in-game .menu-button {
+  display: grid;
+}
+
+/* Only pictures of buttons: input.ts decides what a touch means. */
+.touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.key {
+  position: absolute;
+  bottom: var(--safe-b);
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 3px solid #fff6e0b0;
+  border-radius: 14px;
+  background: #1d1b2a66;
+  color: var(--cream);
+  font-size: 15px;
+  font-weight: 700;
+}
+.key.left {
+  left: var(--safe-l);
+}
+.key.right {
+  left: calc(var(--safe-l) + 92px);
+}
+.key.left::before,
+.key.right::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border: 15px solid transparent;
+  border-left: 0;
+  border-right: 22px solid var(--cream);
+}
+.key.right::before {
+  transform: scaleX(-1);
+}
+.key.jump {
+  right: var(--safe-r);
+  width: 92px;
+  border-radius: 46px;
+}
+.key.send {
+  right: calc(var(--safe-r) + 8px);
+  bottom: calc(var(--safe-b) + 104px);
+  height: 60px;
+  border-color: var(--gold);
+  border-radius: 30px;
+  background: var(--red);
+  visibility: hidden;
+}
+.key.send.on {
+  visibility: visible;
+  animation: arrive 0.25s ease-out;
+}
+
+.menu-button {
+  position: absolute;
+  top: var(--safe-t);
+  left: var(--safe-l);
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: #1d1b2a66;
+}
+.menu-button::before {
+  content: '';
+  width: 20px;
+  height: 14px;
+  border: solid var(--cream);
+  border-width: 3px 0;
+  background: linear-gradient(var(--cream), var(--cream)) center / 100% 3px no-repeat;
+}
+
+.hearts {
+  display: block;
+  width: calc(var(--n) * 2px);
+  image-rendering: pixelated;
+}
+.view ~ .hearts {
+  position: absolute;
+  top: calc(var(--safe-t) + 4px);
+  right: var(--safe-r);
+  display: none;
+  width: calc(var(--n) * 4px);
+  pointer-events: none;
+}
+.in-game .view ~ .hearts {
+  display: block;
+}
+.view ~ .hearts.pop {
+  animation: heart 0.5s ease-out;
+}
+@keyframes heart {
+  25% { transform: scale(1.35); }
+  50% { transform: scale(0.92); }
+}
+
+.count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cream);
+  font-size: min(34vh, 150px);
+  font-weight: 900;
+  text-shadow: 0 6px 0 var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.count.pop {
+  animation: count 0.9s ease-out;
+}
+@keyframes count {
+  0% { opacity: 0; transform: scale(1.5); }
+  18% { opacity: 1; transform: scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.toast {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  max-width: 62vw;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.toast.with-face {
+  top: calc(var(--safe-t) + 44px);
+  padding: 10px 14px 8px;
+}
+.toast .portrait {
+  width: 128px;
+  height: 128px;
+  margin: 0 auto 10px;
+}
+.toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* During the flight, where the top of the map has a flag to show. */
+.toast.low {
+  top: auto;
+  bottom: calc(var(--safe-b) + 16px);
+}
+@media (max-width: 480px) {
+  .toast.low {
+    bottom: calc(var(--safe-b) + 68px); /* above the button */
+  }
+}
+
+/* Ends the flight between two levels early. */
+.skip {
+  position: absolute;
+  right: calc(var(--safe-r) + 8px);
+  bottom: calc(var(--safe-b) + 8px);
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+/* ---- screens */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.overlay.on {
+  display: flex;
+}
+.view ~ .overlay.on {
+  background: #1b1d3a8c;
+}
+.overlay > * {
+  margin: auto; /* centred, but scrolls from the top when it doesn't fit */
+}
+
+/* Corners stepped like the game's own pixels. */
+.panel {
+  --p: 4px;
+  width: min(100%, 560px);
+  padding: 20px 26px;
+  background: var(--cream);
+  text-align: center;
+  clip-path: polygon(
+    0 calc(2 * var(--p)), var(--p) calc(2 * var(--p)), var(--p) var(--p), calc(2 * var(--p)) var(--p), calc(2 * var(--p)) 0,
+    calc(100% - 2 * var(--p)) 0, calc(100% - 2 * var(--p)) var(--p), calc(100% - var(--p)) var(--p), calc(100% - var(--p)) calc(2 * var(--p)), 100% calc(2 * var(--p)),
+    100% calc(100% - 2 * var(--p)), calc(100% - var(--p)) calc(100% - 2 * var(--p)), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - 2 * var(--p)) calc(100% - var(--p)), calc(100% - 2 * var(--p)) 100%,
+    calc(2 * var(--p)) 100%, calc(2 * var(--p)) calc(100% - var(--p)), var(--p) calc(100% - var(--p)), var(--p) calc(100% - 2 * var(--p)), 0 calc(100% - 2 * var(--p))
+  );
+  animation: arrive 0.2s ease-out;
+}
+.panel.small,
+.panel.code {
+  width: min(100%, 420px);
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+.panel h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.panel p {
+  margin: 0 0 12px;
+  text-wrap: pretty;
+}
+.kicker {
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 700;
+}
+.panel button + .fine {
+  margin-top: 14px;
+}
+.panel .kicker {
+  margin-bottom: 2px;
+}
+.fine {
+  color: #6a6072;
+  font-size: 14px;
+}
+.notice {
+  color: var(--red);
+  font-weight: 600;
+}
+.error {
+  min-height: 1.4em;
+  color: var(--red);
+  font-weight: 600;
+}
+.done {
+  color: var(--green);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.status::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: #b0a58c;
+}
+.status.good::before {
+  background: var(--green);
+}
+
+button {
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--shade);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--shade);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 2px;
+}
+button.main {
+  background: var(--red);
+  box-shadow: 0 4px 0 var(--red-dark);
+  color: #fff;
+}
+button.big {
+  min-width: 200px;
+  min-height: 60px;
+  font-size: 24px;
+}
+button.link {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.6;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: center;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 16px 0 6px;
+}
+.panel > button + button {
+  margin-left: 10px;
+}
+
+.code form,
+.field {
+  margin-bottom: 4px;
+}
+.field label {
+  display: block;
+  font-weight: 700;
+}
+input {
+  width: 100%;
+  max-width: 260px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: 700 30px/1.2 ui-monospace, Menlo, 'Roboto Mono', monospace;
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+  -webkit-user-select: text;
+  user-select: text;
+}
+input::placeholder {
+  color: #b8ad97;
+  opacity: 1;
+}
+.panel.code button.link {
+  display: block;
+  margin: 8px auto 0;
+}
+
+/* Made for phones: on the first screen. */
+.panel p.mobile {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  color: var(--red);
+  font-weight: 800;
+  text-wrap: balance;
+}
+.mobile img {
+  flex: none;
+  width: 50px;
+  height: 28px;
+}
+.sound > img {
+  display: block;
+  width: 72px;
+  height: 56px;
+  margin: 0 auto 10px;
+}
+.sound .fine {
+  margin: 16px 0 0;
+  text-wrap: balance;
+}
+
+.install ol {
+  margin: 0 auto 12px;
+  padding-left: 24px;
+  max-width: 440px;
+  text-align: left;
+}
+.install li {
+  margin-bottom: 6px;
+}
+.path {
+  font-weight: 800;
+}
+.install button.main {
+  margin-bottom: 14px;
+}
+.path:empty {
+  display: none;
+}
+/* A sideways phone: the steps beside the rest, so the button is in view. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .install:has(ol:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 24px;
+    justify-items: center;
+    width: min(100%, 720px);
+  }
+  .install:has(ol:not([hidden])) > * {
+    grid-column: 1;
+  }
+  .install:has(ol:not([hidden])) > ol {
+    grid-column: 2;
+    grid-row: 1 / span 9;
+    align-self: center;
+    margin: 0;
+  }
+}
+
+.reveal {
+  width: min(100%, 720px);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.reveal img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 90px);
+  margin: 0 auto;
+  border: 3px solid var(--ink);
+  object-fit: contain;
+}
+@media (orientation: landscape) {
+  .reveal.with-image {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    text-align: left;
+  }
+}
+@media (orientation: portrait) {
+  .reveal img {
+    max-height: 50dvh;
+    margin-bottom: 16px;
+  }
+}
+
+/* A portrait is 64 pixels wide: only use whole multiples of that. */
+.portrait {
+  display: block;
+  box-sizing: content-box;
+  width: 64px;
+  height: 64px;
+  border: 4px solid #c98a4b;
+  outline: 3px solid var(--ink);
+  background: #a9d3dc;
+  image-rendering: pixelated;
+}
+.figure {
+  width: 48px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+.face {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3px;
+}
+.person {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.face .portrait {
+  width: 192px;
+  height: 192px;
+}
+.face.two .portrait {
+  width: 128px;
+  height: 128px;
+}
+/* The helper stands in front, between the two. */
+.face.two {
+  flex-wrap: wrap;
+  max-width: 300px;
+}
+.face.two > .portrait:nth-child(3) {
+  position: relative;
+  margin-top: -40px;
+}
+.person > .figure {
+  position: absolute;
+  right: -17px;
+  bottom: -9px;
+}
+/* An info box over the bottom of the portrait, pointing up at the smile. */
+.person > .portrait,
+.person > .sign {
+  grid-area: 1 / 1;
+}
+.person > .sign {
+  position: relative;
+  align-self: end;
+  margin: 0 0 9px;
+  padding: 2px 8px 2px 6px;
+  border: 3px solid var(--ink);
+  background: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+/* The chosen mode, right under the portrait. */
+.panel .person > .mode {
+  margin: -2px 0 -4px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.sign::before {
+  content: 'i';
+  display: inline-block;
+  width: 16px;
+  margin-right: 5px;
+  background: var(--ink);
+  color: var(--cream);
+  line-height: 16px;
+  text-align: center;
+}
+.sign::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 7px);
+  bottom: 100%;
+  border: solid transparent;
+  border-width: 0 7px 9px;
+  border-bottom-color: var(--ink);
+}
+.looks {
+  display: flex;
+  gap: 12px;
+}
+.looks button {
+  width: 97px;
+  min-height: 0;
+  padding: 4px 0;
+}
+.looks button[aria-pressed='true'] {
+  background: var(--gold);
+}
+.looks button:disabled {
+  opacity: 1;
+}
+.looks button:disabled[aria-pressed='false'] {
+  opacity: 0.4;
+}
+.looks .figure {
+  display: block;
+  margin: 0 auto;
+}
+.looks .hearts {
+  margin: 3px auto;
+}
+.partner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.stack {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+.panel .stack > * {
+  margin: 0;
+}
+.stack [hidden],
+.stack .row:empty {
+  display: none;
+}
+.stack h1 {
+  font-size: 30px;
+}
+.panel .partner p {
+  margin: 0;
+}
+.partner .portrait {
+  flex: none;
+}
+.partner.set .portrait {
+  border-color: var(--green);
+}
+@media (orientation: landscape) {
+  .panel.with-face {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 30px;
+    align-items: center;
+    width: min(100%, 720px);
+  }
+}
+@media (orientation: portrait) {
+  .face {
+    margin-bottom: 18px;
+  }
+}
+
+.chests {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.chests button,
+.locked {
+  display: block;
+  width: 100%;
+}
+.locked {
+  padding: 12px;
+  border: 3px dashed #cbbd99;
+  border-radius: 6px;
+  color: #6a6072;
+}
+
+.plain {
+  color: var(--cream);
+  text-align: center;
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  background: var(--gold);
+  animation: spin 1s steps(8) infinite;
+}
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+.turning-phone {
+  width: 34px;
+  height: 58px;
+  margin: 6px auto 16px;
+  border: 4px solid var(--ink);
+  border-width: 7px 4px;
+  border-radius: 6px;
+  background: #8ecaff;
+  animation: turn 2.2s ease-in-out infinite;
+}
+@keyframes turn {
+  0%, 25% { transform: rotate(0); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+
+/* iPhones on their side, where the line at the bottom takes some of the room. */
+@media (max-height: 430px) {
+  .ready.panel {
+    padding: 6px 20px;
+  }
+  .panel.code {
+    padding-block: 14px;
+  }
+  .looks button {
+    padding: 2px 0;
+  }
+}
+@media (max-height: 400px) {
+  .panel {
+    padding: 14px 24px;
+  }
+  .panel h1 {
+    font-size: 23px;
+  }
+  .panel p {
+    margin-bottom: 8px;
+  }
+}
+/* Small phones, and Safari with its toolbars: keep Klar in view. */
+@media (max-height: 380px) {
+  .face .portrait {
+    width: 128px;
+    height: 128px;
+  }
+  .person > .sign {
+    margin-bottom: 6px;
+    padding: 0 5px 0 4px;
+    font-size: 11px;
+  }
+  .ready button.big {
+    min-height: 52px;
+  }
+  /* The invitation to install comes after the code anyway. */
+  .panel.code button.link {
+    display: none;
+  }
+  .stack {
+    gap: 12px;
+  }
+}
+@media (max-height: 340px) {
+  .stack {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .key.send.on,
+  .view ~ .hearts.pop,
+  .turning-phone {
+    animation: none;
+  }
+}
